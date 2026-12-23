@@ -6,48 +6,117 @@
   <title>FAISAL HAXX Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #070912; color: #f8fafc; padding: 18px; }
-    .card { max-width: 420px; margin: auto; background: #0e1324; border: 1px solid #00f0ff55; border-radius: 16px; padding: 18px; }
-    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #060811; color: #00f0ff; margin: 10px 0; }
-    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 800; margin-top: 8px; cursor: pointer; }
-    .pri { background: linear-gradient(90deg, #ff003c, #00f0ff); color: #05070f; }
-    .sec { background: #1e293b; color: #f8fafc; }
-    #status { margin-top: 12px; font-size: 13px; color: #94a3b8; word-break: break-word; }
+    :root { --bg:#070912; --card:#0e1324; --p1:#ff003c; --p2:#00f0ff; --text:#f8fafc; --muted:#94a3b8; --ok:#10b981; --err:#ff4d79; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#131b36,var(--bg) 70%); color:var(--text); min-height:100vh; padding:16px; display:flex; justify-content:center; align-items:flex-start; }
+    .app { width:100%; max-width:420px; background:var(--card); border:1px solid rgba(0,240,255,0.28); border-radius:18px; padding:18px; }
+    .title { font-size:18px; font-weight:800; margin-bottom:10px; }
+    .box { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--muted); margin-bottom:12px; }
+    input { width:100%; padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:#060811; color:var(--p2); font-size:15px; margin-bottom:10px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    button { width:100%; padding:11px 12px; border:none; border-radius:12px; font-size:13px; font-weight:800; cursor:pointer; }
+    .pri { background:linear-gradient(90deg,var(--p1),var(--p2)); color:#05070f; }
+    .sec { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid rgba(255,255,255,0.14); }
+    .status { margin-top:12px; padding:11px; border-radius:12px; font-size:12px; background:rgba(255,255,255,0.04); color:var(--muted); word-break:break-word; }
+    .ok { color:var(--ok); border:1px solid rgba(16,185,129,0.35); }
+    .err { color:var(--err); border:1px solid rgba(255,77,121,0.35); }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h3>FAISAL HAXX</h3>
-    <div id="user">লোড হচ্ছে...</div>
-    <input id="key" type="text" placeholder="Access Key লিখুন" />
-    <button class="pri" id="verify" type="button">Verify Key</button>
-    <button class="sec" id="getkey" type="button">Open GetKey</button>
-    <div id="status">প্রস্তুত।</div>
+  <div class="app">
+    <div class="title">FAISAL HAXX</div>
+    <div class="box" id="userBox">Telegram তথ্য লোড হচ্ছে...</div>
+    <input id="accessKey" type="text" placeholder="Access Key লিখুন" autocomplete="off" />
+    <button class="pri" id="verifyBtn" type="button">Verify Key</button>
+    <div class="row">
+      <button class="sec" id="botBtn" type="button" disabled>Start Bot</button>
+      <button class="sec" id="chBtn" type="button" disabled>Join Channel</button>
+    </div>
+    <div class="row">
+      <button class="sec" id="checkBtn" type="button" disabled>Check Verify</button>
+      <button class="sec" id="getkeyBtn" type="button">Browser GetKey</button>
+    </div>
+    <div class="status" id="statusBox">প্রস্তুত।</div>
   </div>
   <script>
+    const API_URL = "https://pay.faisalhaxshop.xyz/api/customer/telegram-getkey";
+    const GETKEY_URL = "https://aincradmod.com/getkey";
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.ready(); tg.expand(); }
-    const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
-    document.getElementById("user").textContent = u ? `ইউজার: ${u.first_name} (${u.id})` : "Browser Preview";
-    document.getElementById("getkey").onclick = () => {
-      const url = "https://aincradmod.com/getkey";
-      tg && tg.openLink ? tg.openLink(url) : window.open(url, "_blank");
-    };
-    document.getElementById("verify").onclick = async () => {
-      const accessKey = document.getElementById("key").value.trim();
-      const status = document.getElementById("status");
-      if (!accessKey) { status.textContent = "আগে কী লিখুন।"; return; }
-      status.textContent = "যাচাই হচ্ছে...";
+    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+    document.getElementById("userBox").textContent = tgUser
+      ? `ইউজার: ${tgUser.first_name || ""} (${tgUser.id})`
+      : "Standalone Preview";
+
+    let sessionCode = "";
+    let botUrl = "";
+    let inviteUrl = "";
+
+    const statusBox = document.getElementById("statusBox");
+    const botBtn = document.getElementById("botBtn");
+    const chBtn = document.getElementById("chBtn");
+    const checkBtn = document.getElementById("checkBtn");
+
+    function setStatus(msg, cls = "") {
+      statusBox.textContent = msg;
+      statusBox.className = "status " + cls;
+    }
+    function openUrl(u) {
+      if (!u) return;
+      if (tg && typeof tg.openLink === "function") tg.openLink(u);
+      else window.open(u, "_blank", "noopener,noreferrer");
+    }
+    async function callApi(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok && data.ok !== false, data };
+    }
+
+    document.getElementById("getkeyBtn").onclick = () => openUrl(GETKEY_URL);
+    botBtn.onclick = () => openUrl(botUrl);
+    chBtn.onclick = () => openUrl(inviteUrl);
+
+    document.getElementById("verifyBtn").onclick = async () => {
+      const accessKey = document.getElementById("accessKey").value.trim();
+      if (!accessKey) return setStatus("আগে Access Key লিখুন।", "err");
+      setStatus("সেশন শুরু হচ্ছে...");
       try {
-        const res = await fetch("https://pay.faisalhaxshop.xyz/api/customer/telegram-getkey", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "start", accessKey, initData: tg ? tg.initData : "", telegramId: u ? u.id : null })
+        const { ok, data } = await callApi({
+          action: "start",
+          accessKey,
+          initData: tg ? tg.initData : "",
+          telegramId: tgUser ? tgUser.id : null
         });
-        const data = await res.json().catch(() => ({}));
-        status.textContent = JSON.stringify(data);
+        if (!ok) return setStatus(data.error || data.message || "Verify ব্যর্থ।", "err");
+        sessionCode = data.code || data.sessionId || "";
+        botUrl = data.botUrl || data.botLink || "";
+        inviteUrl = data.inviteUrl || data.inviteLink || "";
+        botBtn.disabled = !botUrl;
+        chBtn.disabled = !inviteUrl;
+        checkBtn.disabled = !sessionCode;
+        setStatus("সেশন তৈরি হয়েছে। আগে Start Bot ও Join Channel করুন, তারপর Check Verify চাপুন।", "ok");
       } catch (e) {
-        status.textContent = "নেটওয়ার্ক/CORS ত্রুটি";
+        setStatus("নেটওয়ার্ক/CORS ত্রুটি।", "err");
+      }
+    };
+
+    checkBtn.onclick = async () => {
+      if (!sessionCode) return;
+      setStatus("ভেরিফিকেশন চেক হচ্ছে...");
+      try {
+        const st = await callApi({ action: "status", code: sessionCode });
+        const vr = await callApi({ action: "verify", code: sessionCode });
+        if (vr.ok && vr.data && vr.data.joined) {
+          setStatus("ভেরিফাই সফল! এখন Browser GetKey খুলে Userscript/Bookmarklet চালান।", "ok");
+        } else {
+          setStatus("এখনো Bot Start বা Channel Join পূর্ণ হয়নি। " + JSON.stringify(vr.data || st.data), "err");
+        }
+      } catch (e) {
+        setStatus("Check Verify-তে ত্রুটি।", "err");
       }
     };
   </script>
