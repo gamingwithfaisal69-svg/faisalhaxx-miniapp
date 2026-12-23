@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAISAL HAXX Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #070912; color: #f8fafc; padding: 18px; }
+    .card { max-width: 420px; margin: auto; background: #0e1324; border: 1px solid #00f0ff55; border-radius: 16px; padding: 18px; }
+    input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #060811; color: #00f0ff; margin: 10px 0; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-weight: 800; margin-top: 8px; cursor: pointer; }
+    .pri { background: linear-gradient(90deg, #ff003c, #00f0ff); color: #05070f; }
+    .sec { background: #1e293b; color: #f8fafc; }
+    #status { margin-top: 12px; font-size: 13px; color: #94a3b8; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>FAISAL HAXX</h3>
+    <div id="user">লোড হচ্ছে...</div>
+    <input id="key" type="text" placeholder="Access Key লিখুন" />
+    <button class="pri" id="verify" type="button">Verify Key</button>
+    <button class="sec" id="getkey" type="button">Open GetKey</button>
+    <div id="status">প্রস্তুত।</div>
+  </div>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+    const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+    document.getElementById("user").textContent = u ? `ইউজার: ${u.first_name} (${u.id})` : "Browser Preview";
+    document.getElementById("getkey").onclick = () => {
+      const url = "https://aincradmod.com/getkey";
+      tg && tg.openLink ? tg.openLink(url) : window.open(url, "_blank");
+    };
+    document.getElementById("verify").onclick = async () => {
+      const accessKey = document.getElementById("key").value.trim();
+      const status = document.getElementById("status");
+      if (!accessKey) { status.textContent = "আগে কী লিখুন।"; return; }
+      status.textContent = "যাচাই হচ্ছে...";
+      try {
+        const res = await fetch("https://pay.faisalhaxshop.xyz/api/customer/telegram-getkey", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "start", accessKey, initData: tg ? tg.initData : "", telegramId: u ? u.id : null })
+        });
+        const data = await res.json().catch(() => ({}));
+        status.textContent = JSON.stringify(data);
+      } catch (e) {
+        status.textContent = "নেটওয়ার্ক/CORS ত্রুটি";
+      }
+    };
+  </script>
+</body>
+</html>
