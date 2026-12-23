@@ -1,0 +1,100 @@
+<!-- File: public/index.html -->
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FAISAL HAXX Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { --bg:#070912; --card:#0e1324; --p1:#ff003c; --p2:#00f0ff; --text:#f8fafc; --muted:#94a3b8; --ok:#10b981; --err:#ff4d79; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:radial-gradient(circle at top,#131b36,var(--bg) 70%); color:var(--text); min-height:100vh; padding:16px; display:flex; justify-content:center; align-items:flex-start; }
+    .app { width:100%; max-width:420px; background:var(--card); border:1px solid rgba(0,240,255,0.28); border-radius:18px; padding:18px; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .title { font-size:18px; font-weight:800; }
+    .badge { font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; background:rgba(0,240,255,0.14); color:var(--p2); border:1px solid rgba(0,240,255,0.35); }
+    .box { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; font-size:13px; color:var(--muted); margin-bottom:14px; }
+    .box strong { color:var(--text); }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    input { width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.16); background:#060811; color:var(--p2); font-size:15px; outline:none; margin-bottom:12px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+    button { width:100%; padding:12px 14px; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; }
+    .pri { background:linear-gradient(90deg,var(--p1),var(--p2)); color:#05070f; }
+    .sec { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid rgba(255,255,255,0.14); }
+    .status { margin-top:12px; padding:11px 12px; border-radius:12px; font-size:13px; background:rgba(255,255,255,0.04); color:var(--muted); min-height:42px; word-break:break-word; }
+    .ok { color:var(--ok); border:1px solid rgba(16,185,129,0.35); }
+    .err { color:var(--err); border:1px solid rgba(255,77,121,0.35); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <div class="title">FAISAL HAXX</div>
+      <div class="badge">GITHUB PAGES</div>
+    </div>
+    <div class="box" id="userBox">Telegram তথ্য লোড হচ্ছে...</div>
+    <label for="accessKey">Access Key</label>
+    <input id="accessKey" type="text" placeholder="আপনার কী লিখুন" autocomplete="off" />
+    <div class="row">
+      <button class="pri" id="verifyBtn" type="button">Verify Key</button>
+      <button class="sec" id="openBotBtn" type="button">Open Bot</button>
+    </div>
+    <button class="sec" id="openGetKeyBtn" type="button">Open GetKey in Browser</button>
+    <div class="status" id="statusBox">প্রস্তুত।</div>
+  </div>
+  <script>
+    const API_URL = "https://pay.faisalhaxshop.xyz/api/customer/telegram-getkey";
+    const BOT_URL = "https://t.me/Ffgamer00117_bot";
+    const GETKEY_URL = "https://aincradmod.com/getkey";
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+    const userBox = document.getElementById("userBox");
+    const statusBox = document.getElementById("statusBox");
+    const keyInput = document.getElementById("accessKey");
+    const verifyBtn = document.getElementById("verifyBtn");
+    const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+    userBox.innerHTML = tgUser
+      ? "ইউজার: <strong>" + (tgUser.first_name || "") + "</strong> (ID: <strong>" + tgUser.id + "</strong>)"
+      : "মোড: <strong>Standalone Preview</strong>";
+    function setStatus(msg, cls) {
+      statusBox.textContent = msg;
+      statusBox.className = "status " + (cls || "");
+    }
+    function openUrl(u) {
+      if (tg && typeof tg.openLink === "function") tg.openLink(u);
+      else window.open(u, "_blank", "noopener,noreferrer");
+    }
+    document.getElementById("openBotBtn").onclick = () => openUrl(BOT_URL);
+    document.getElementById("openGetKeyBtn").onclick = () => openUrl(GETKEY_URL);
+    verifyBtn.onclick = async () => {
+      const accessKey = keyInput.value.trim();
+      if (!accessKey) return setStatus("আগে Access Key লিখুন।", "err");
+      verifyBtn.disabled = true;
+      setStatus("যাচাই হচ্ছে...");
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "start",
+            accessKey,
+            initData: tg ? tg.initData : "",
+            telegramId: tgUser ? tgUser.id : null
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok !== false) {
+          setStatus("সফল: " + JSON.stringify(data), "ok");
+        } else {
+          setStatus(data.error || data.message || "যাচাই ব্যর্থ।", "err");
+        }
+      } catch (e) {
+        setStatus("নেটওয়ার্ক/CORS ত্রুটি: " + (e && e.message ? e.message : "Error"), "err");
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
